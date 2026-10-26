@@ -66,9 +66,30 @@ const updateUserRole = async (req, res) => {
   }
 };
 
+const ALLOWED_CITIES = [
+  'karachi',
+  'lahore',
+  'islamabad',
+  'rawalpindi',
+  'faisalabad',
+  'multan',
+  'peshawar',
+  'quetta',
+  'hyderabad',
+  'sialkot',
+  'gujranwala',
+  'sukkur',
+  'abbottabad',
+  'bahawalpur',
+  'sargodha',
+];
+
 const updateMyCity = async (req, res) => {
   try {
-    const { city } = req.body;
+    const city = String(req.body.city || '').trim().toLowerCase();
+    if (!ALLOWED_CITIES.includes(city)) {
+      return res.status(400).json({ message: 'Unsupported city' });
+    }
     const user = await User.findByIdAndUpdate(
       req.user._id,
       { city },
@@ -103,5 +124,6 @@ module.exports = {
   getUsers,
   createUser,
   updateUserRole,
+  updateMyCity,
   deleteUser,
 };

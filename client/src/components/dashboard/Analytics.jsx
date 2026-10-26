@@ -9,68 +9,92 @@ import {
   Pie,
   Cell,
   Legend,
+  LineChart,
+  Line,
+  CartesianGrid,
 } from 'recharts';
+import { useTheme } from '../../context/ThemeContext';
+import { formatType } from '../../lib/format';
+import EmptyState from '../common/EmptyState';
 
-const TYPE_COLORS = ['#3b82f6', '#f97316', '#ef4444'];
 const SEVERITY_COLORS = {
   critical: '#ef4444',
-  high: '#f97316',
+  high: '#f59e0b',
   medium: '#eab308',
   low: '#3b82f6',
 };
 
-const Analytics = ({ hotspots }) => {
-  const byType = [
-    {
-      name: 'Motorcycle',
-      value: hotspots.filter((h) => h.type === 'motorcycle_conflict').length,
-    },
-    {
-      name: 'Encroachment',
-      value: hotspots.filter((h) => h.type === 'encroachment').length,
-    },
-    {
-      name: 'Delivery',
-      value: hotspots.filter((h) => h.type === 'delivery_impact').length,
-    },
-  ];
+const Analytics = ({ analytics, hotspots }) => {
+  const { theme } = useTheme();
+  const axis = theme === 'dark' ? '#9ca3af' : '#64748b';
+  const tooltipStyle = {
+    backgroundColor: theme === 'dark' ? '#1f2937' : '#ffffff',
+    border: '1px solid ' + (theme === 'dark' ? '#374151' : '#e2e8f0'),
+    borderRadius: '8px',
+    color: theme === 'dark' ? '#f9fafb' : '#0f172a',
+  };
 
-  const bySeverity = ['critical', 'high', 'medium', 'low'].map((s) => ({
-    name: s,
-    value: hotspots.filter((h) => h.severity === s).length,
-  }));
+  const derivedByType = analytics?.byType?.length
+    ? analytics.byType.map((row) => ({ ...row, name: formatType(row.name) }))
+    : [
+        {
+          name: 'Motorcycle conflict',
+          value: hotspots.filter((h) => h.type === 'motorcycle_conflict').length,
+        },
+        {
+          name: 'Encroachment',
+          value: hotspots.filter((h) => h.type === 'encroachment').length,
+        },
+        {
+          name: 'Delivery impact',
+          value: hotspots.filter((h) => h.type === 'delivery_impact').length,
+        },
+      ];
+
+  const derivedBySeverity = analytics?.bySeverity?.length
+    ? analytics.bySeverity
+    : ['critical', 'high', 'medium', 'low'].map((s) => ({
+        name: s,
+        value: hotspots.filter((h) => h.severity === s).length,
+      }));
+
+  const overTime = analytics?.overTime || [];
+  const topLocations = analytics?.topLocations || [];
+  const hasData = (hotspots?.length || 0) > 0 || (analytics?.total || 0) > 0;
+
+  if (!hasData) {
+    return (
+      <EmptyState
+        title="No recorded hotspots for this view"
+        description="Charts appear after matching records are available. Try another city or clear filters."
+      />
+    );
+  }
 
   return (
-    <div className="bg-slate-800 rounded-xl p-5 border border-slate-700">
-      <h2 className="text-lg font-semibold text-white mb-4">Analytics</h2>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* By Type */}
-        <div>
-          <p className="text-sm text-slate-400 mb-3">Hotspots by Type</p>
+    <div className="space-y-6">
+      <p className="text-sm text-[var(--sf-muted)]">
+        {analytics?.dateFieldNote ||
+          'Charts use the timestamp when each hotspot record was created, not a separate incident-occurred time.'}
+      </p>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] p-4">
+          <h3 className="mb-3 text-sm font-medium">Records by category</h3>
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={byType}>
-              <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
-              <YAxis stroke="#94a3b8" fontSize={12} allowDecimals={false} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#1e293b',
-                  border: '1px solid #334155',
-                  borderRadius: '8px',
-                }}
-              />
-              <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+            <BarChart data={derivedByType}>
+              <XAxis dataKey="name" stroke={axis} fontSize={12} />
+              <YAxis stroke={axis} fontSize={12} allowDecimals={false} />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Bar dataKey="value" fill="#14b8a6" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
-
-        {/* By Severity */}
-        <div>
-          <p className="text-sm text-slate-400 mb-3">Hotspots by Severity</p>
+        <div className="rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] p-4">
+          <h3 className="mb-3 text-sm font-medium">Records by severity</h3>
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
               <Pie
-                data={bySeverity.filter((d) => d.value > 0)}
+                data={derivedBySeverity.filter((d) => d.value > 0)}
                 dataKey="value"
                 nameKey="name"
                 cx="50%"
@@ -78,7 +102,7 @@ const Analytics = ({ hotspots }) => {
                 outerRadius={80}
                 label
               >
-                {bySeverity.map((entry) => (
+                {derivedBySeverity.map((entry) => (
                   <Cell
                     key={entry.name}
                     fill={SEVERITY_COLORS[entry.name] || '#64748b'}
@@ -86,17 +110,50 @@ const Analytics = ({ hotspots }) => {
                 ))}
               </Pie>
               <Legend />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#1e293b',
-                  border: '1px solid #334155',
-                  borderRadius: '8px',
-                }}
-              />
+              <Tooltip contentStyle={tooltipStyle} />
             </PieChart>
           </ResponsiveContainer>
         </div>
       </div>
+      <div className="rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] p-4">
+        <h3 className="mb-3 text-sm font-medium">Records created over time</h3>
+        {overTime.length === 0 ? (
+          <p className="text-sm text-[var(--sf-muted)]">No time-series points for this filter set.</p>
+        ) : (
+          <ResponsiveContainer width="100%" height={240}>
+            <LineChart data={overTime}>
+              <CartesianGrid strokeDasharray="3 3" stroke={axis} opacity={0.3} />
+              <XAxis dataKey="date" stroke={axis} fontSize={12} />
+              <YAxis stroke={axis} fontSize={12} allowDecimals={false} />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Line type="monotone" dataKey="value" stroke="#14b8a6" strokeWidth={2} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+      {topLocations.length > 0 && (
+        <div className="rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] p-4">
+          <h3 className="mb-1 text-sm font-medium">Locations with the most recorded reports</h3>
+          <p className="mb-3 text-xs text-[var(--sf-muted)]">
+            {analytics?.rankingNote ||
+              'Ranked by count of matching records. This is not an objective danger score.'}
+          </p>
+          <ol className="space-y-2">
+            {topLocations.map((row, index) => (
+              <li
+                key={`${row.location}-${row.city}`}
+                className="flex items-center justify-between gap-3 rounded-lg border border-[var(--sf-border)] px-3 py-2 text-sm"
+              >
+                <span>
+                  {index + 1}. {row.location}{' '}
+                  <span className="text-[var(--sf-muted)]">({row.city})</span>
+                </span>
+                <span className="tabular-nums">{row.count}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
     </div>
   );
 };

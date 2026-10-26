@@ -33,4 +33,11 @@ const adminOnly = (req, res, next) => {
   return res.status(403).json({ message: 'Admin access only' });
 };
 
-module.exports = { protect, adminOnly };
+const authorize = (...roles) => (req, res, next) => {
+  if (req.user && roles.includes(req.user.role)) {
+    return next();
+  }
+  return res.status(403).json({ message: 'Not authorized for this action' });
+};
+
+module.exports = { protect, adminOnly, authorize };

@@ -1,7 +1,22 @@
 import api from './axios';
 
-export const getHotspots = async () => {
-  const { data } = await api.get('/hotspots');
+export const getHotspots = async (params = {}) => {
+  const { data } = await api.get('/hotspots', { params });
+  return data;
+};
+
+export const getHotspot = async (id) => {
+  const { data } = await api.get(`/hotspots/${id}`);
+  return data;
+};
+
+export const getHotspotSummary = async (params = {}) => {
+  const { data } = await api.get('/hotspots/summary', { params });
+  return data;
+};
+
+export const getHotspotAnalytics = async (params = {}) => {
+  const { data } = await api.get('/hotspots/analytics', { params });
   return data;
 };
 
@@ -25,7 +40,7 @@ export const updateHotspot = async (id, updates) => {
   return data;
 };
 
-export const getActivities = async () => {
-  const { data } = await api.get('/activities?limit=20');
+export const getActivities = async (params = {}) => {
+  const { data } = await api.get('/activities', { params: { limit: 20, ...params } });
   return data;
 };

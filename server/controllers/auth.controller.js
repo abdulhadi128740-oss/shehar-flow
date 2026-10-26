@@ -4,7 +4,7 @@ const generateToken = require('../utils/generateToken');
 // @desc    Register new user
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
 
     const userExists = await User.findOne({ email });
     if (userExists) {
@@ -15,7 +15,7 @@ const registerUser = async (req, res) => {
       name,
       email,
       password,
-      role: role || 'viewer',
+      role: 'viewer',
     });
 
     if (user) {

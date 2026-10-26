@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createHotspot } from '../../api/dashboard';
 import cities from '../../data/cities';
+import { parseCoordinatePair } from '../../lib/coordinates';
 
 const CreateHotspotForm = ({ onCreated, selectedCity = 'karachi' }) => {
   const [formData, setFormData] = useState({
@@ -16,6 +17,10 @@ const CreateHotspotForm = ({ onCreated, selectedCity = 'karachi' }) => {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
+  useEffect(() => {
+    setFormData((current) => ({ ...current, city: selectedCity }));
+  }, [selectedCity]);
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
@@ -25,8 +30,19 @@ const CreateHotspotForm = ({ onCreated, selectedCity = 'karachi' }) => {
     setLoading(true);
     setMessage('');
 
+    const coordinates = parseCoordinatePair({
+      lat: Number(formData.lat),
+      lng: Number(formData.lng),
+    });
+
+    if (!coordinates) {
+      setMessage('Enter valid latitude (-90 to 90) and longitude (-180 to 180).');
+      setLoading(false);
+      return;
+    }
+
     try {
-      const payload = {
+      await createHotspot({
         title: formData.title,
         location: formData.location,
         type: formData.type,
@@ -34,14 +50,9 @@ const CreateHotspotForm = ({ onCreated, selectedCity = 'karachi' }) => {
         description: formData.description,
         city: formData.city || selectedCity,
         status: 'open',
-        coordinates: {
-          lat: parseFloat(formData.lat),
-          lng: parseFloat(formData.lng),
-        },
-      };
-
-      await createHotspot(payload);
-      setMessage('Hotspot created successfully!');
+        coordinates,
+      });
+      setMessage('Recorded hotspot created.');
       setFormData({
         title: '',
         location: '',
@@ -60,44 +71,54 @@ const CreateHotspotForm = ({ onCreated, selectedCity = 'karachi' }) => {
     }
   };
 
+  const fieldClass =
+    'w-full rounded-lg border border-[var(--sf-border)] bg-[var(--sf-bg)] px-3 py-2 text-sm text-[var(--sf-text)]';
+
   return (
-    <div className="bg-slate-800 rounded-xl p-5 border border-slate-700">
-      <h2 className="text-lg font-semibold text-white mb-4">Create New Hotspot</h2>
+    <section className="rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] p-5">
+      <h2 className="text-lg font-semibold">Create recorded hotspot</h2>
+      <p className="mt-1 text-sm text-[var(--sf-muted)]">
+        This stores a manually entered report. It does not ingest live traffic sensors.
+      </p>
 
       {message && (
         <div
-          className={`mb-4 p-3 rounded-lg text-sm ${
-            message.includes('successfully')
-              ? 'bg-green-500/20 text-green-400'
-              : 'bg-red-500/20 text-red-400'
+          className={`mt-4 rounded-lg p-3 text-sm ${
+            message.includes('created')
+              ? 'bg-teal-500/15 text-teal-700'
+              : 'bg-red-500/15 text-red-600'
           }`}
+          role="status"
         >
           {message}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label className="block text-sm text-slate-400 mb-1">Title</label>
+            <label htmlFor="title" className="mb-1 block text-sm text-[var(--sf-muted)]">
+              Title
+            </label>
             <input
-              type="text"
+              id="title"
               name="title"
               value={formData.title}
               onChange={handleChange}
               required
-              className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
-              placeholder="e.g. Teen Hatti Intersection"
+              className={fieldClass}
             />
           </div>
-
           <div>
-            <label className="block text-sm text-slate-400 mb-1">City</label>
+            <label htmlFor="city" className="mb-1 block text-sm text-[var(--sf-muted)]">
+              City
+            </label>
             <select
+              id="city"
               name="city"
               value={formData.city}
               onChange={handleChange}
-              className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
+              className={fieldClass}
             >
               {cities.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -107,42 +128,40 @@ const CreateHotspotForm = ({ onCreated, selectedCity = 'karachi' }) => {
             </select>
           </div>
         </div>
-
         <div>
-          <label className="block text-sm text-slate-400 mb-1">Location</label>
+          <label htmlFor="location" className="mb-1 block text-sm text-[var(--sf-muted)]">
+            Location
+          </label>
           <input
-            type="text"
+            id="location"
             name="location"
             value={formData.location}
             onChange={handleChange}
             required
-            className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
-            placeholder="e.g. Liberty, Lahore"
+            className={fieldClass}
           />
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label className="block text-sm text-slate-400 mb-1">Type</label>
-            <select
-              name="type"
-              value={formData.type}
-              onChange={handleChange}
-              className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
-            >
-              <option value="motorcycle_conflict">Motorcycle Conflict</option>
+            <label htmlFor="type" className="mb-1 block text-sm text-[var(--sf-muted)]">
+              Category
+            </label>
+            <select id="type" name="type" value={formData.type} onChange={handleChange} className={fieldClass}>
+              <option value="motorcycle_conflict">Motorcycle conflict</option>
               <option value="encroachment">Encroachment</option>
-              <option value="delivery_impact">Delivery Impact</option>
+              <option value="delivery_impact">Delivery impact</option>
             </select>
           </div>
-
           <div>
-            <label className="block text-sm text-slate-400 mb-1">Severity</label>
+            <label htmlFor="severity" className="mb-1 block text-sm text-[var(--sf-muted)]">
+              Severity
+            </label>
             <select
+              id="severity"
               name="severity"
               value={formData.severity}
               onChange={handleChange}
-              className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
+              className={fieldClass}
             >
               <option value="low">Low</option>
               <option value="medium">Medium</option>
@@ -151,58 +170,60 @@ const CreateHotspotForm = ({ onCreated, selectedCity = 'karachi' }) => {
             </select>
           </div>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label className="block text-sm text-slate-400 mb-1">Latitude</label>
+            <label htmlFor="lat" className="mb-1 block text-sm text-[var(--sf-muted)]">
+              Latitude
+            </label>
             <input
+              id="lat"
               type="number"
               step="any"
               name="lat"
               value={formData.lat}
               onChange={handleChange}
               required
-              className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
-              placeholder="24.8607"
+              className={fieldClass}
             />
           </div>
-
           <div>
-            <label className="block text-sm text-slate-400 mb-1">Longitude</label>
+            <label htmlFor="lng" className="mb-1 block text-sm text-[var(--sf-muted)]">
+              Longitude
+            </label>
             <input
+              id="lng"
               type="number"
               step="any"
               name="lng"
               value={formData.lng}
               onChange={handleChange}
               required
-              className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
-              placeholder="67.0011"
+              className={fieldClass}
             />
           </div>
         </div>
-
         <div>
-          <label className="block text-sm text-slate-400 mb-1">Description</label>
+          <label htmlFor="description" className="mb-1 block text-sm text-[var(--sf-muted)]">
+            Description
+          </label>
           <textarea
+            id="description"
             name="description"
             value={formData.description}
             onChange={handleChange}
             rows="3"
-            className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
-            placeholder="Describe the problem..."
+            className={fieldClass}
           />
         </div>
-
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition disabled:opacity-50"
+          className="w-full rounded-lg bg-[var(--sf-accent)] py-2.5 text-sm font-medium text-slate-950 disabled:opacity-50"
         >
-          {loading ? 'Creating...' : 'Create Hotspot'}
+          {loading ? 'Saving…' : 'Save recorded hotspot'}
         </button>
       </form>
-    </div>
+    </section>
   );
 };
 

@@ -4,15 +4,16 @@ const {
   getUsers,
   createUser,
   updateUserRole,
+  updateMyCity,
   deleteUser,
 } = require('../controllers/user.controller');
 const { protect, adminOnly } = require('../middleware/auth.middleware');
 
-router.use(protect, adminOnly);
+router.put('/me/city', protect, updateMyCity);
 
-router.get('/', getUsers);
-router.post('/', createUser);
-router.put('/:id/role', updateUserRole);
-router.delete('/:id', deleteUser);
+router.get('/', protect, adminOnly, getUsers);
+router.post('/', protect, adminOnly, createUser);
+router.put('/:id/role', protect, adminOnly, updateUserRole);
+router.delete('/:id', protect, adminOnly, deleteUser);
 
 module.exports = router;

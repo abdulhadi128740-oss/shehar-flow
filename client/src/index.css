@@ -1,8 +1,100 @@
 @import "tailwindcss";
 
-/* Leaflet map fix */
+:root {
+  color-scheme: light;
+  --sf-bg: #f8fafc;
+  --sf-surface: #ffffff;
+  --sf-surface-2: #f1f5f9;
+  --sf-border: #e2e8f0;
+  --sf-text: #0f172a;
+  --sf-muted: #64748b;
+  --sf-accent: #14b8a6;
+  --sf-accent-strong: #0f766e;
+  --sf-accent-soft: rgba(20, 184, 166, 0.12);
+  --sf-danger: #ef4444;
+  --sf-warning: #f59e0b;
+  --sf-info: #3b82f6;
+  --sf-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --sf-ring: 0 0 0 3px rgba(20, 184, 166, 0.35);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --sf-bg: #111827;
+  --sf-surface: #1f2937;
+  --sf-surface-2: #273548;
+  --sf-border: #374151;
+  --sf-text: #f9fafb;
+  --sf-muted: #9ca3af;
+  --sf-accent: #14b8a6;
+  --sf-accent-strong: #5eead4;
+  --sf-accent-soft: rgba(20, 184, 166, 0.16);
+  --sf-danger: #ef4444;
+  --sf-warning: #f59e0b;
+  --sf-info: #3b82f6;
+  --sf-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --sf-ring: 0 0 0 3px rgba(45, 212, 191, 0.35);
+}
+
+@theme inline {
+  --color-sf-bg: var(--sf-bg);
+  --color-sf-surface: var(--sf-surface);
+  --color-sf-surface-2: var(--sf-surface-2);
+  --color-sf-border: var(--sf-border);
+  --color-sf-text: var(--sf-text);
+  --color-sf-muted: var(--sf-muted);
+  --color-sf-accent: var(--sf-accent);
+  --color-sf-danger: var(--sf-danger);
+  --color-sf-warning: var(--sf-warning);
+  --color-sf-info: var(--sf-info);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--sf-bg);
+  color: var(--sf-text);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--sf-ring);
+}
+
 .leaflet-container {
   width: 100%;
   height: 100%;
   z-index: 0;
+  background: var(--sf-surface-2);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--sf-surface);
+  color: var(--sf-text);
+}
+
+[data-theme="dark"] .leaflet-tile {
+  filter: brightness(0.72) contrast(1.05) saturate(0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

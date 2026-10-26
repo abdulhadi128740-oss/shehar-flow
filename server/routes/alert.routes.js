@@ -5,10 +5,10 @@ const {
   createAlert,
   markAsRead,
 } = require('../controllers/alert.controller');
-const { protect } = require('../middleware/auth.middleware');
+const { protect, authorize } = require('../middleware/auth.middleware');
 
 router.get('/', protect, getAlerts);
-router.post('/', protect, createAlert);
+router.post('/', protect, authorize('admin', 'operator'), createAlert);
 router.put('/:id/read', protect, markAsRead);
 
 module.exports = router;

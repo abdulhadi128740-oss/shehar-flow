@@ -4,16 +4,35 @@ const dotenv = require('dotenv');
 const http = require('http');
 const { Server } = require('socket.io');
 const connectDB = require('./config/db');
+const { notFound, errorHandler } = require('./middleware/error.middleware');
 
 dotenv.config();
 connectDB();
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
-// Routes
+app.use(
+  cors({
+    origin: allowedOrigins,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: '100kb' }));
+
+app.get('/api/health', (req, res) => {
+  res.json({
+    name: 'Shehar Flow API',
+    status: 'ok',
+    realtime: 'hotspot record changes only',
+  });
+});
+
 app.use('/api/auth', require('./routes/auth.routes'));
 app.use('/api/hotspots', require('./routes/hotspot.routes'));
 app.use('/api/alerts', require('./routes/alert.routes'));
@@ -22,15 +41,17 @@ app.use('/api/users', require('./routes/user.routes'));
 app.use('/api/activities', require('./routes/activity.routes'));
 
 app.get('/', (req, res) => {
-  res.send('Shehar Flow API is running...');
+  res.json({ message: 'Shehar Flow API is running' });
 });
 
-// HTTP + Socket.io
+app.use(notFound);
+app.use(errorHandler);
+
 const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: {
-    origin: 'http://localhost:5173',
+    origin: allowedOrigins,
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
   },
 });
@@ -38,10 +59,7 @@ const io = new Server(server, {
 app.set('io', io);
 
 io.on('connection', (socket) => {
-  console.log('Client connected:', socket.id);
-  socket.on('disconnect', () => {
-    console.log('Client disconnected:', socket.id);
-  });
+  socket.on('disconnect', () => {});
 });
 
 const PORT = process.env.PORT || 5000;
